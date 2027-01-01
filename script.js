@@ -14,7 +14,7 @@ const KEYS = ['d', 'f', 'j', 'k'];
 const FREQUENCIES = [261.63, 293.66, 329.63, 392.00];
 
 let tiles = [];
-let laneFlashes =;
+let laneFlashes = [0, 0, 0, 0];
 let score = 0;
 let combo = 0;
 let isPlaying = false;
