@@ -2,36 +2,32 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NaufalPlay - Web Rhythm Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>NaufalDz GameTiles</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="game-wrapper">
-    <!-- Header Branding -->
     <header class="brand-header">
-      <h1>Naufal<span>Play</span></h1>
+      <h1>NaufalDz<span>GameTiles</span></h1>
     </header>
 
-    <!-- HUD Skor & Combo -->
     <div class="hud">
       <div class="stat-box">SKOR <span id="score">0</span></div>
-      <div class="stat-box">COMBO <span id="combo">0</span></div>
+      <div class="stat-box">TERBAIK <span id="highScore">0</span></div>
     </div>
 
-    <!-- Area Canvas & Overlay Menu -->
     <div class="canvas-container">
-      <canvas id="gameCanvas" width="400" height="580"></canvas>
+      <canvas id="gameCanvas" width="400" height="520"></canvas>
       
-      <!-- Menu Awal -->
       <div id="menuOverlay" class="overlay">
-        <h2>Siap Bermain?</h2>
-        <p>Ketuk jalur atau tekan tombol <b>D</b>, <b>F</b>, <b>J</b>, <b>K</b> tepat saat balok menyentuh garis bawah.</p>
+        <h2 id="overlayTitle">Siap Bermain?</h2>
+        <p id="overlayDesc">Ketuk langsung balok yang jatuh! Tahan lebih lama pada <b>balok panjang</b>.</p>
+        <div id="finalScoreBox" class="final-score hidden">Skor Akhir: <span id="finalScore">0</span></div>
         <button id="startBtn" class="primary-btn">Mulai Main</button>
       </div>
     </div>
 
-    <!-- Indikator Tombol Bawah -->
     <div class="key-indicators">
       <div class="key-box" data-lane="0">D</div>
       <div class="key-box" data-lane="1">F</div>
