@@ -14,25 +14,35 @@
 
     <div class="hud">
       <div class="stat-box">SKOR <span id="score">0</span></div>
+      <div class="stat-box combo-box">COMBO <span id="combo">0</span></div>
       <div class="stat-box">TERBAIK <span id="highScore">0</span></div>
     </div>
 
-    <div class="canvas-container">
-      <canvas id="gameCanvas" width="400" height="520"></canvas>
-      
-      <div id="menuOverlay" class="overlay">
-        <h2 id="overlayTitle">Siap Bermain?</h2>
-        <p id="overlayDesc">Ketuk langsung balok yang jatuh! Tahan lebih lama pada <b>balok panjang</b>.</p>
-        <div id="finalScoreBox" class="final-score hidden">Skor Akhir: <span id="finalScore">0</span></div>
-        <button id="startBtn" class="primary-btn">Mulai Main</button>
-      </div>
+    <div class="progress-bar-bg">
+      <div id="songProgress" class="progress-bar-fill"></div>
     </div>
 
-    <div class="key-indicators">
-      <div class="key-box" data-lane="0">D</div>
-      <div class="key-box" data-lane="1">F</div>
-      <div class="key-box" data-lane="2">J</div>
-      <div class="key-box" data-lane="3">K</div>
+    <div class="canvas-container">
+      <canvas id="gameCanvas" width="400" height="540"></canvas>
+
+      <!-- Menu Pilih Lagu -->
+      <div id="menuOverlay" class="overlay">
+        <h2>Pilih Lagu</h2>
+        <p class="subtitle">Selesaikan lagu untuk melihat total skor dan akurasimu!</p>
+        <div id="songList" class="song-list"></div>
+      </div>
+
+      <!-- Layar Hasil Akhir Setelah Lagu Selesai -->
+      <div id="resultOverlay" class="overlay hidden">
+        <h2>Lagu Selesai!</h2>
+        <p id="resultSongTitle" class="result-song-name"></p>
+        <div class="result-stats">
+          <div class="res-item">Total Skor <b id="resScore">0</b></div>
+          <div class="res-item">Max Combo <b id="resMaxCombo">0</b></div>
+          <div class="res-item">Akurasi <b id="resAccuracy">0%</b></div>
+        </div>
+        <button id="backToMenuBtn" class="primary-btn">Pilih Lagu Lain</button>
+      </div>
     </div>
   </div>
 

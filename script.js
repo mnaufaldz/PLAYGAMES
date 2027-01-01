@@ -1,96 +1,85 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const scoreEl = document.getElementById('score');
+const comboEl = document.getElementById('combo');
 const highScoreEl = document.getElementById('highScore');
-const startBtn = document.getElementById('startBtn');
+const songProgressEl = document.getElementById('songProgress');
 const menuOverlay = document.getElementById('menuOverlay');
-const overlayTitle = document.getElementById('overlayTitle');
-const overlayDesc = document.getElementById('overlayDesc');
-const finalScoreBox = document.getElementById('finalScoreBox');
-const finalScoreEl = document.getElementById('finalScore');
-const keyBoxes = document.querySelectorAll('.key-box');
+const resultOverlay = document.getElementById('resultOverlay');
+const songListEl = document.getElementById('songList');
+const backToMenuBtn = document.getElementById('backToMenuBtn');
 
 const LANES = 4;
 const LANE_WIDTH = canvas.width / LANES;
-const TILE_HEIGHT = 125;
-const KEYS = ['d', 'f', 'j', 'k'];
+const TILE_HEIGHT = 120;
+const KEYS = new Array('d', 'f', 'j', 'k');
 
-const MELODY = [
-  261.63, 261.63, 392.00, 392.00, 440.00, 440.00, 392.00,
-  349.23, 349.23, 329.63, 329.63, 293.66, 293.66, 261.63,
-  392.00, 392.00, 349.23, 349.23, 329.63, 329.63, 293.66
-];
+// Daftar Lagu MP3 & Pengaturan Tempo/Kecepatan
+const SONGS = new Array(
+  { title: "God's Plan", artist: "Drake", file: "music/drake-gods-plan.mp3", bpm: 77, speed: 4.8 },
+  { title: "Ivy", artist: "Frank Ocean", file: "music/frank-ocean-ivy.mp3", bpm: 116, speed: 5.2 },
+  { title: "Wiseman", artist: "Frank Ocean", file: "music/frank-ocean-wiseman.mp3", bpm: 84, speed: 4.4 },
+  { title: "Pink + White", artist: "Frank Ocean", file: "music/frank-ocean-nights.mp3", bpm: 90, speed: 5.5 },
+  { title: "White Ferrari", artist: "Frank Ocean", file: "music/frank-ocean-white-ferrari.mp3", bpm: 82, speed: 4.2 }
+);
 
-const THEMES = [
-  { bgTop: '#161b33', bgBot: '#0d0f1c', tile1: '#00f2fe', tile2: '#4facfe', long1: '#ff007f', long2: '#ff5e62' },
-  { bgTop: '#241238', bgBot: '#10081a', tile1: '#c471ed', tile2: '#f64f59', long1: '#12c2e9', long2: '#c471ed' },
-  { bgTop: '#0f2926', bgBot: '#071412', tile1: '#00f5a0', tile2: '#00d9f5', long1: '#f7971e', long2: '#ffd200' }
-];
+// Perubahan warna balok berdasarkan kenaikan Combo
+const COMBO_COLORS = new Array(
+  { c1: '#00f2fe', c2: '#4facfe', long1: '#ff007f', long2: '#ff5e62' }, // Combo 0 - 9
+  { c1: '#a18cd1', c2: '#fbc2eb', long1: '#ff758c', long2: '#ff7eb3' }, // Combo 10 - 19
+  { c1: '#f6d365', c2: '#fda085', long1: '#00f2fe', long2: '#4facfe' }, // Combo 20 - 29
+  { c1: '#00f5a0', c2: '#00d9f5', long1: '#f7971e', long2: '#ffd200' }, // Combo 30 - 39
+  { c1: '#ff0844', c2: '#ffb199', long1: '#b721ff', long2: '#21d4fd' }  // Combo 40+
+);
 
-let tiles = [];
-let particles = [];
+let tiles = new Array();
+let particles = new Array();
 let laneFlashes = new Array(4).fill(0);
-let score = 0;
-let highScore = Number(localStorage.getItem('naufaldz_highscore')) || 0;
-let noteIndex = 0;
-let isPlaying = false;
-let speed = 4.5;
-let lastLane = -1;
-let errorTile = null;
+let missFlashes = new Array(4).fill(0);
 
+let score = 0;
+let combo = 0;
+let maxCombo = 0;
+let totalTilesSpawned = 0;
+let totalTilesHit = 0;
+let highScore = Number(localStorage.getItem('naufaldz_mp3_highscore')) || 0;
+
+let isPlaying = false;
+let currentSong = null;
+let audioPlayer = new Audio();
+let spawnTimer = 0;
+let lastLane = -1;
 let activeHoldTile = null;
-let activeOsc = null;
-let activeGain = null;
-let audioCtx = null;
 
 highScoreEl.textContent = highScore;
 
-function initAudio() {
-  if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  }
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume();
+// Render tombol daftar lagu di menu utama
+function renderSongList() {
+  songListEl.innerHTML = '';
+  for (let i = 0; i < SONGS.length; i++) {
+    const song = SONGS[i];
+    const btn = document.createElement('button');
+    btn.className = 'song-card';
+    btn.innerHTML =
+      '<div class="song-info"><b>' + song.title + '</b><span>' + song.artist + '</span></div>' +
+      '<div class="play-badge">Mainkan</div>';
+    btn.addEventListener('click', () => startGame(song));
+    songListEl.appendChild(btn);
   }
 }
+renderSongList();
 
-function playShortNote(freq) {
-  initAudio();
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-  gain.gain.setValueAtTime(0.32, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start();
-  osc.stop(audioCtx.currentTime + 0.4);
+function getComboPalette() {
+  const tier = Math.min(COMBO_COLORS.length - 1, Math.floor(combo / 10));
+  return COMBO_COLORS[tier];
 }
 
-function startLongNote(freq) {
-  stopLongNote();
-  initAudio();
-  activeOsc = audioCtx.createOscillator();
-  activeGain = audioCtx.createGain();
-  activeOsc.type = 'sine';
-  activeOsc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-  activeGain.gain.setValueAtTime(0.28, audioCtx.currentTime);
-  activeOsc.connect(activeGain);
-  activeGain.connect(audioCtx.destination);
-  activeOsc.start();
-}
-
-function stopLongNote() {
-  if (activeOsc && activeGain && audioCtx) {
-    try {
-      activeGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
-      activeOsc.stop(audioCtx.currentTime + 0.12);
-    } catch (e) {}
+function resetCombo(lane) {
+  combo = 0;
+  comboEl.textContent = combo;
+  if (lane !== undefined && lane >= 0 && lane < LANES) {
+    missFlashes[lane] = 1;
   }
-  activeOsc = null;
-  activeGain = null;
-  activeHoldTile = null;
 }
 
 function spawnParticles(x, y, color) {
@@ -106,72 +95,80 @@ function spawnParticles(x, y, color) {
   }
 }
 
-function spawnNextTile(startY) {
+function spawnTile() {
   let lane = Math.floor(Math.random() * LANES);
   if (lane === lastLane) {
     lane = (lane + 1) % LANES;
   }
   lastLane = lane;
 
-  const isLong = Math.random() < 0.28;
-  const height = isLong ? TILE_HEIGHT * 2.1 : TILE_HEIGHT;
+  const isLong = Math.random() < 0.25;
+  const height = isLong ? TILE_HEIGHT * 2 : TILE_HEIGHT;
 
   tiles.push({
     lane: lane,
-    y: startY - height,
-    width: LANE_WIDTH - 6,
+    y: -height,
+    width: LANE_WIDTH - 8,
     height: height,
     isLong: isLong,
     hit: false,
+    missed: false,
     holding: false,
     holdProgress: 0
   });
+  totalTilesSpawned++;
 }
 
-function triggerGameOver(reason, wrongLane, wrongY) {
+function finishSong() {
   isPlaying = false;
-  stopLongNote();
-
-  if (wrongLane !== undefined) {
-    errorTile = { lane: wrongLane, y: wrongY };
-    drawFrame();
-  }
+  activeHoldTile = null;
+  audioPlayer.pause();
 
   if (score > highScore) {
     highScore = score;
-    localStorage.setItem('naufaldz_highscore', highScore);
+    localStorage.setItem('naufaldz_mp3_highscore', highScore);
     highScoreEl.textContent = highScore;
   }
 
-  setTimeout(() => {
-    overlayTitle.textContent = 'Game Over!';
-    overlayDesc.textContent = reason;
-    finalScoreEl.textContent = score;
-    finalScoreBox.classList.remove('hidden');
-    startBtn.textContent = 'Main Lagi';
-    menuOverlay.classList.remove('hidden');
-  }, 450);
+  const accuracy = totalTilesSpawned > 0
+    ? Math.round((totalTilesHit / totalTilesSpawned) * 100)
+    : 100;
+
+  document.getElementById('resultSongTitle').textContent =
+    currentSong.artist + ' - ' + currentSong.title;
+  document.getElementById('resScore').textContent = score;
+  document.getElementById('resMaxCombo').textContent = maxCombo;
+  document.getElementById('resAccuracy').textContent = accuracy + '%';
+
+  resultOverlay.classList.remove('hidden');
 }
 
 function drawFrame() {
-  const themeIndex = Math.floor(score / 15) % THEMES.length;
-  const theme = THEMES[themeIndex];
+  const palette = getComboPalette();
 
+  // Latar belakang gelap elegan
   const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  bgGrad.addColorStop(0, theme.bgTop);
-  bgGrad.addColorStop(1, theme.bgBot);
+  bgGrad.addColorStop(0, '#14162b');
+  bgGrad.addColorStop(1, '#090a14');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+  // Kilatan jalur saat berhasil ditekan & saat gagal
   for (let i = 0; i < LANES; i++) {
     if (laneFlashes[i] > 0) {
-      ctx.fillStyle = 'rgba(255, 255, 255, ' + (laneFlashes[i] * 0.18) + ')';
+      ctx.fillStyle = 'rgba(255, 255, 255, ' + (laneFlashes[i] * 0.16) + ')';
       ctx.fillRect(i * LANE_WIDTH, 0, LANE_WIDTH, canvas.height);
       laneFlashes[i] -= 0.08;
     }
+    if (missFlashes[i] > 0) {
+      ctx.fillStyle = 'rgba(255, 45, 85, ' + (missFlashes[i] * 0.28) + ')';
+      ctx.fillRect(i * LANE_WIDTH, 0, LANE_WIDTH, canvas.height);
+      missFlashes[i] -= 0.06;
+    }
   }
 
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+  // Garis pemisah 4 jalur
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
   ctx.lineWidth = 1;
   for (let i = 1; i < LANES; i++) {
     ctx.beginPath();
@@ -180,28 +177,27 @@ function drawFrame() {
     ctx.stroke();
   }
 
-  if (errorTile) {
-    ctx.fillStyle = 'rgba(255, 50, 80, 0.75)';
-    ctx.fillRect(errorTile.lane * LANE_WIDTH + 3, errorTile.y, LANE_WIDTH - 6, TILE_HEIGHT);
-  }
-
+  // Gambar balok-balok
   for (let i = 0; i < tiles.length; i++) {
     const t = tiles[i];
-    const x = t.lane * LANE_WIDTH + 3;
+    const x = t.lane * LANE_WIDTH + 4;
 
     if (t.hit && !t.isLong) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
       ctx.fillRect(x, t.y, t.width, t.height);
       continue;
     }
 
     const grad = ctx.createLinearGradient(x, t.y, x, t.y + t.height);
-    if (t.isLong) {
-      grad.addColorStop(0, theme.long1);
-      grad.addColorStop(1, theme.long2);
+    if (t.missed) {
+      grad.addColorStop(0, 'rgba(255, 60, 80, 0.45)');
+      grad.addColorStop(1, 'rgba(180, 20, 40, 0.45)');
+    } else if (t.isLong) {
+      grad.addColorStop(0, palette.long1);
+      grad.addColorStop(1, palette.long2);
     } else {
-      grad.addColorStop(0, theme.tile1);
-      grad.addColorStop(1, theme.tile2);
+      grad.addColorStop(0, palette.c1);
+      grad.addColorStop(1, palette.c2);
     }
 
     ctx.fillStyle = grad;
@@ -213,18 +209,19 @@ function drawFrame() {
     }
     ctx.fill();
 
+    // Detail visual khusus balok nada panjang
     if (t.isLong) {
       const centerX = x + t.width / 2;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(centerX, t.y + 22);
-      ctx.lineTo(centerX, t.y + t.height - 25);
+      ctx.moveTo(centerX, t.y + 20);
+      ctx.lineTo(centerX, t.y + t.height - 24);
       ctx.stroke();
 
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(centerX, t.y + t.height - 22, 11, 0, Math.PI * 2);
+      ctx.arc(centerX, t.y + t.height - 22, 10, 0, Math.PI * 2);
       ctx.fill();
 
       if (t.holdProgress > 0) {
@@ -235,6 +232,7 @@ function drawFrame() {
     }
   }
 
+  // Gambar partikel kilauan
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
     p.x += p.vx;
@@ -256,16 +254,24 @@ function drawFrame() {
 function update() {
   if (!isPlaying) return;
 
-  let highestY = canvas.height;
-  for (let i = 0; i < tiles.length; i++) {
-    if (tiles[i].y < highestY) highestY = tiles[i].y;
-  }
-  while (highestY > -TILE_HEIGHT) {
-    spawnNextTile(highestY);
-    highestY = tiles[tiles.length - 1].y;
+  // Update progress bar durasi lagu
+  if (audioPlayer.duration > 0) {
+    const pct = (audioPlayer.currentTime / audioPlayer.duration) * 100;
+    songProgressEl.style.width = Math.min(100, pct) + '%';
   }
 
-  speed = 4.5 + Math.floor(score / 10) * 0.35;
+  // Stop memunculkan balok baru 2.5 detik sebelum lagu habis
+  const timeLeft = audioPlayer.duration - audioPlayer.currentTime;
+  const canSpawn = isNaN(timeLeft) || timeLeft > 2.5;
+
+  const framesPerBeat = Math.round((60 / currentSong.bpm) * 60);
+  spawnTimer++;
+  if (canSpawn && spawnTimer >= framesPerBeat) {
+    spawnTile();
+    spawnTimer = 0;
+  }
+
+  const speed = currentSong.speed;
 
   for (let i = tiles.length - 1; i >= 0; i--) {
     const t = tiles[i];
@@ -279,15 +285,16 @@ function update() {
       if (t.holdProgress >= 1) {
         t.holding = false;
         t.hit = true;
-        score += 2;
+        score += 15 + combo;
         scoreEl.textContent = score;
-        stopLongNote();
+        activeHoldTile = null;
       }
     }
 
-    if (!t.hit && !t.holding && t.y > canvas.height) {
-      triggerGameOver('Ada balok nada yang terlewat!');
-      return;
+    // Jika terlewat: tidak Game Over, tapi Combo reset ke 0
+    if (!t.hit && !t.holding && !t.missed && t.y > canvas.height) {
+      t.missed = true;
+      resetCombo(t.lane);
     }
 
     if (t.y > canvas.height + 60) {
@@ -296,35 +303,39 @@ function update() {
   }
 
   drawFrame();
+
+  // Selesaikan ronde saat audio selesai dan semua balok sudah turun
+  if (audioPlayer.ended && tiles.length === 0) {
+    finishSong();
+    return;
+  }
+
   requestAnimationFrame(update);
 }
 
-function pressTile(tile, clickX, clickY) {
-  const freq = MELODY[noteIndex % MELODY.length];
-  noteIndex++;
-
+function hitTile(tile, clickX, clickY) {
+  const palette = getComboPalette();
   laneFlashes[tile.lane] = 1;
-  if (keyBoxes[tile.lane]) {
-    keyBoxes[tile.lane].classList.add('active');
-    setTimeout(() => keyBoxes[tile.lane].classList.remove('active'), 110);
-  }
+
+  combo++;
+  if (combo > maxCombo) maxCombo = combo;
+  totalTilesHit++;
+
+  score += 10 + combo * 2;
+  scoreEl.textContent = score;
+  comboEl.textContent = combo;
 
   const px = clickX || (tile.lane * LANE_WIDTH + LANE_WIDTH / 2);
   const py = clickY || (tile.y + tile.height / 2);
-  spawnParticles(px, py, '#00f2fe');
+  spawnParticles(px, py, palette.c1);
 
   if (tile.isLong) {
     tile.holding = true;
     tile.hit = true;
     activeHoldTile = tile;
-    startLongNote(freq);
-    score += 1;
   } else {
     tile.hit = true;
-    playShortNote(freq);
-    score += 1;
   }
-  scoreEl.textContent = score;
 }
 
 canvas.addEventListener('pointerdown', (e) => {
@@ -339,24 +350,26 @@ canvas.addEventListener('pointerdown', (e) => {
 
   for (let i = 0; i < tiles.length; i++) {
     const t = tiles[i];
-    if (!t.hit && t.lane === clickedLane) {
-      if (clickY >= t.y - 18 && clickY <= t.y + t.height + 18) {
-        pressTile(t, clickX, clickY);
+    if (!t.hit && !t.missed && t.lane === clickedLane) {
+      if (clickY >= t.y - 20 && clickY <= t.y + t.height + 20) {
+        hitTile(t, clickX, clickY);
         return;
       }
     }
   }
 
-  triggerGameOver('Kamu mengetuk jalur yang kosong!', clickedLane, clickY - TILE_HEIGHT / 2);
+  // Salah klik jalur kosong: tidak Game Over, hanya reset combo
+  resetCombo(clickedLane);
 });
 
 window.addEventListener('pointerup', () => {
   if (activeHoldTile) {
     activeHoldTile.holding = false;
-    stopLongNote();
+    activeHoldTile = null;
   }
 });
 
+// Shortcut keyboard opsional (tanpa tampilan huruf di layar)
 window.addEventListener('keydown', (e) => {
   if (!isPlaying || e.repeat) return;
   const lane = KEYS.indexOf(e.key.toLowerCase());
@@ -365,7 +378,7 @@ window.addEventListener('keydown', (e) => {
   let lowestTile = null;
   for (let i = 0; i < tiles.length; i++) {
     const t = tiles[i];
-    if (!t.hit && t.y + t.height > 0) {
+    if (!t.hit && !t.missed && t.y + t.height > 0) {
       if (!lowestTile || t.y > lowestTile.y) {
         lowestTile = t;
       }
@@ -373,9 +386,9 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (lowestTile && lowestTile.lane === lane) {
-    pressTile(lowestTile);
+    hitTile(lowestTile);
   } else {
-    triggerGameOver('Salah menekan tombol jalur!', lane, canvas.height - TILE_HEIGHT);
+    resetCombo(lane);
   }
 });
 
@@ -383,32 +396,47 @@ window.addEventListener('keyup', (e) => {
   const lane = KEYS.indexOf(e.key.toLowerCase());
   if (lane !== -1 && activeHoldTile && activeHoldTile.lane === lane) {
     activeHoldTile.holding = false;
-    stopLongNote();
+    activeHoldTile = null;
   }
 });
 
-startBtn.addEventListener('click', () => {
-  initAudio();
-  tiles = [];
-  particles = [];
+function startGame(song) {
+  currentSong = song;
+  tiles = new Array();
+  particles = new Array();
   laneFlashes = new Array(4).fill(0);
+  missFlashes = new Array(4).fill(0);
+
   score = 0;
-  noteIndex = 0;
-  speed = 4.5;
+  combo = 0;
+  maxCombo = 0;
+  totalTilesSpawned = 0;
+  totalTilesHit = 0;
+  spawnTimer = 0;
   lastLane = -1;
-  errorTile = null;
   activeHoldTile = null;
 
-  scoreEl.textContent = score;
-  finalScoreBox.classList.add('hidden');
-  menuOverlay.classList.add('hidden');
+  scoreEl.textContent = '0';
+  comboEl.textContent = '0';
+  songProgressEl.style.width = '0%';
 
-  let startY = 80;
-  for (let i = 0; i < 6; i++) {
-    spawnNextTile(startY);
-    startY = tiles[tiles.length - 1].y;
-  }
+  menuOverlay.classList.add('hidden');
+  resultOverlay.classList.add('hidden');
+
+  audioPlayer.pause();
+  audioPlayer = new Audio(song.file);
+  audioPlayer.play().catch(() => {
+    alert('File audio belum ditemukan: ' + song.file + '. Pastikan file MP3 sudah ada di folder music/');
+  });
 
   isPlaying = true;
+  spawnTile();
   update();
+}
+
+backToMenuBtn.addEventListener('click', () => {
+  audioPlayer.pause();
+  isPlaying = false;
+  resultOverlay.classList.add('hidden');
+  menuOverlay.classList.remove('hidden');
 });
