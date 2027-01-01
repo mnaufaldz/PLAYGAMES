@@ -11,7 +11,7 @@ const LANE_WIDTH = canvas.width / LANES;
 const HIT_ZONE_Y = 500;
 const HIT_MARGIN = 50;
 const KEYS = ['d', 'f', 'j', 'k'];
-const FREQUENCIES = [261.63, 293.66, 329.63, 392.00]; // C, D, E, G
+const FREQUENCIES = [261.63, 293.66, 329.63, 392.00];
 
 let tiles = [];
 let laneFlashes =;
@@ -24,6 +24,7 @@ let audioCtx = null;
 
 function playTone(freq) {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   osc.type = 'triangle';
@@ -59,7 +60,6 @@ function update() {
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Efek kilatan saat jalur ditekan
   for (let i = 0; i < LANES; i++) {
     if (laneFlashes[i] > 0) {
       ctx.fillStyle = `rgba(0, 210, 255, ${laneFlashes[i] * 0.25})`;
@@ -68,7 +68,6 @@ function update() {
     }
   }
 
-  // Garis pemisah jalur
   ctx.strokeStyle = '#242430';
   ctx.lineWidth = 1;
   for (let i = 1; i < LANES; i++) {
@@ -78,7 +77,6 @@ function update() {
     ctx.stroke();
   }
 
-  // Garis target (Hit Zone)
   ctx.fillStyle = 'rgba(0, 210, 255, 0.15)';
   ctx.fillRect(0, HIT_ZONE_Y - 12, canvas.width, 24);
   ctx.strokeStyle = '#00d2ff';
@@ -88,7 +86,6 @@ function update() {
   ctx.lineTo(canvas.width, HIT_ZONE_Y);
   ctx.stroke();
 
-  // Munculkan tile baru & tingkatkan kecepatan perlahan
   spawnTimer++;
   const spawnInterval = Math.max(20, 38 - Math.floor(score / 150));
   if (spawnTimer > spawnInterval) {
@@ -98,17 +95,19 @@ function update() {
 
   speed = 5 + Math.floor(score / 250) * 0.6;
 
-  // Gambar & gerakkan setiap tile
   for (let i = tiles.length - 1; i >= 0; i--) {
     let t = tiles[i];
     t.y += speed;
 
     ctx.fillStyle = '#00d2ff';
     ctx.beginPath();
-    ctx.roundRect(t.lane * LANE_WIDTH + 6, t.y, t.width, t.height, 8);
+    if (ctx.roundRect) {
+      ctx.roundRect(t.lane * LANE_WIDTH + 6, t.y, t.width, t.height, 8);
+    } else {
+      ctx.rect(t.lane * LANE_WIDTH + 6, t.y, t.width, t.height);
+    }
     ctx.fill();
 
-    // Jika terlewat
     if (t.y > canvas.height) {
       tiles.splice(i, 1);
       combo = 0;

@@ -17,12 +17,12 @@ body {
 
 .game-wrapper {
   width: 100%;
-  max-width: 420px;
-  padding: 16px;
+  max-width: 400px;
+  padding: 10px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .brand-header h1 {
@@ -60,9 +60,8 @@ body {
 
 .canvas-container {
   position: relative;
-  width: 400px;
-  height: 580px;
-  max-width: 100%;
+  width: 100%;
+  height: 460px;
 }
 
 canvas {
