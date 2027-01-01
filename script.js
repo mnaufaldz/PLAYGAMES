@@ -16,11 +16,11 @@ const KEYS = new Array('d', 'f', 'j', 'k');
 
 // Daftar Lagu MP3 & Pengaturan Tempo/Kecepatan
 const SONGS = new Array(
-  { title: "God's Plan", artist: "Drake", file: "music/drake-gods-plan.mp3", bpm: 77, speed: 4.8 },
-  { title: "Ivy", artist: "Frank Ocean", file: "music/frank-ocean-ivy.mp3", bpm: 116, speed: 5.2 },
-  { title: "Wiseman", artist: "Frank Ocean", file: "music/frank-ocean-wiseman.mp3", bpm: 84, speed: 4.4 },
-  { title: "Pink + White", artist: "Frank Ocean", file: "music/frank-ocean-nights.mp3", bpm: 90, speed: 5.5 },
-  { title: "White Ferrari", artist: "Frank Ocean", file: "music/frank-ocean-white-ferrari.mp3", bpm: 82, speed: 4.2 }
+  { title: "God's Plan", artist: "Drake", file: "musicdrake-gods-plan.mp3.mp3", bpm: 77, speed: 4.8 },
+  { title: "Ivy", artist: "Frank Ocean", file: "musicfrank-ocean-ivy.mp3.mp3", bpm: 116, speed: 5.2 },
+  { title: "Wiseman", artist: "Frank Ocean", file: "musicfrank-ocean-wiseman.mp3.mp3", bpm: 84, speed: 4.4 },
+  { title: "Pink + White", artist: "Frank Ocean", file: "musicfrank-ocean-pink-+-white.mp3.mp3", bpm: 90, speed: 5.5 },
+  { title: "White Ferrari", artist: "Frank Ocean", file: "musicfrank-ocean-white-ferrari.mp3.mp3", bpm: 82, speed: 4.2 }
 );
 
 // Perubahan warna balok berdasarkan kenaikan Combo
