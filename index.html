@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NaufalPlay - Web Rhythm Game</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="game-wrapper">
+    <!-- Header Branding -->
+    <header class="brand-header">
+      <h1>Naufal<span>Play</span></h1>
+    </header>
+
+    <!-- HUD Skor & Combo -->
+    <div class="hud">
+      <div class="stat-box">SKOR <span id="score">0</span></div>
+      <div class="stat-box">COMBO <span id="combo">0</span></div>
+    </div>
+
+    <!-- Area Canvas & Overlay Menu -->
+    <div class="canvas-container">
+      <canvas id="gameCanvas" width="400" height="580"></canvas>
+      
+      <!-- Menu Awal -->
+      <div id="menuOverlay" class="overlay">
+        <h2>Siap Bermain?</h2>
+        <p>Ketuk jalur atau tekan tombol <b>D</b>, <b>F</b>, <b>J</b>, <b>K</b> tepat saat balok menyentuh garis bawah.</p>
+        <button id="startBtn" class="primary-btn">Mulai Main</button>
+      </div>
+    </div>
+
+    <!-- Indikator Tombol Bawah -->
+    <div class="key-indicators">
+      <div class="key-box" data-lane="0">D</div>
+      <div class="key-box" data-lane="1">F</div>
+      <div class="key-box" data-lane="2">J</div>
+      <div class="key-box" data-lane="3">K</div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
