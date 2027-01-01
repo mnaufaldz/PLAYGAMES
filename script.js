@@ -29,7 +29,7 @@ const THEMES = [
 
 let tiles = [];
 let particles = [];
-let laneFlashes =;
+let laneFlashes = new Array(4).fill(0);
 let score = 0;
 let highScore = Number(localStorage.getItem('naufaldz_highscore')) || 0;
 let noteIndex = 0;
@@ -391,7 +391,7 @@ startBtn.addEventListener('click', () => {
   initAudio();
   tiles = [];
   particles = [];
-  laneFlashes =;
+  laneFlashes = new Array(4).fill(0);
   score = 0;
   noteIndex = 0;
   speed = 4.5;
